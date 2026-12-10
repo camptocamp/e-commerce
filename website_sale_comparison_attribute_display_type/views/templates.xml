@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    Copyright 2026 Camptocamp SA (https://www.camptocamp.com).
+    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+-->
+<odoo>
+    <!-- An attribute value (or its value on the product), shown the way its
+    attribute is displayed in the shop: a color swatch, its image, or its name.
+    Swatches and images show the name on hover. -->
+    <template id="attribute_value">
+        <t t-if="value.display_type == 'color' and (value.image or value.html_color)">
+            <!-- Like the shop's color swatches, an image replaces the color -->
+            <t
+                t-set="background"
+                t-value="'url(/web/image/%s/%s/image) center / cover' % (value._name, value.id) if value.image else value.html_color"
+            />
+            <span
+                t-att-style="'background: %s' % background"
+                t-att-title="value.name"
+                t-att-aria-label="value.name"
+                role="img"
+                class="css_attribute_color o_wsale_attribute_value_color"
+            />
+        </t>
+        <img
+            t-elif="value.display_type == 'image' and value.image"
+            t-att-src="'/web/image/%s/%s/image' % (value._name, value.id)"
+            t-att-alt="value.name"
+            t-att-title="value.name"
+            class="o_wsale_attribute_value_image"
+            loading="lazy"
+        />
+        <span t-else="" t-field="value.name" />
+    </template>
+
+    <template
+        id="specifications_table"
+        inherit_id="website_sale_comparison.specifications_table"
+    >
+        <!-- Attributes with several values: show each value as its attribute is
+        displayed, instead of its name -->
+        <xpath expr="//t[@t-as='pav']/span" position="before">
+            <t t-call="website_sale_comparison_attribute_display_type.attribute_value">
+                <t t-set="value" t-value="pav" />
+            </t>
+        </xpath>
+        <!-- The name is printed by `attribute_value` -->
+        <xpath expr="//t[@t-as='pav']/span" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+        <!-- Attributes with a single value: same as above -->
+        <xpath expr="//t[@t-as='ptal']/span" position="before">
+            <t t-call="website_sale_comparison_attribute_display_type.attribute_value">
+                <t
+                    t-set="value"
+                    t-value="ptal.product_template_value_ids._only_active()"
+                />
+            </t>
+        </xpath>
+        <!-- The name is printed by `attribute_value` -->
+        <xpath expr="//t[@t-as='ptal']/span" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+    </template>
+
+    <template id="product_compare" inherit_id="website_sale_comparison.product_compare">
+        <!-- The name is printed by `attribute_value`, added below. Hidden first,
+        so that this xpath doesn't match the added `small`. -->
+        <xpath expr="//t[@t-as='ptav']/small" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+        <!-- Show each value as its attribute is displayed, instead of its name -->
+        <xpath expr="//t[@t-as='ptav']/small" position="before">
+            <small>
+                <t
+                    t-call="website_sale_comparison_attribute_display_type.attribute_value"
+                >
+                    <t t-set="value" t-value="ptav" />
+                </t>
+            </small>
+        </xpath>
+    </template>
+</odoo>
